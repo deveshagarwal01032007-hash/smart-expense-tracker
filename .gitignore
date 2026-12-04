@@ -1,0 +1,21 @@
+# Python & ML
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+*.db
+*.sqlite3
+
+# Secrets & Environment Variables
+.env
+
+# Frontend (Node / React)
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
