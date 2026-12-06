@@ -37,3 +37,49 @@ smart-expense-tracker/
 │       ├── App.jsx               # Main dashboard layout & state
 │       └── components/           # KpiCards, AddExpenseCard, ChartsSection, TransactionsTable
 └── requirements.txt
+```
+
+## API Endpoints
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/health` | Server health check |
+| `POST` | `/predict-category` | Live NLP category & confidence prediction |
+| `GET` | `/transactions` | List, search, and filter transactions |
+| `POST` | `/transactions` | Add expense (auto-categorizes if category omitted) |
+| `PUT` | `/transactions/{id}` | Update transaction or override AI category |
+| `DELETE` | `/transactions/{id}` | Delete a transaction |
+| `POST` | `/transactions/upload-csv` | Bulk-import & auto-categorize a bank CSV |
+| `GET` | `/analytics/summary` | Total spend, category breakdown, and monthly trends |
+| `GET` | `/analytics/forecast` | Live ML month-end spend projection |
+
+## How to Run Locally
+
+### 1. Backend Setup
+```bash
+git clone https://github.com/deveshagarwal01032007-hash/smart-expense-tracker.git
+cd smart-expense-tracker
+
+python -m venv .venv
+# Windows PowerShell:
+.\.venv\Scripts\Activate.ps1
+
+pip install -r requirements.txt
+uvicorn backend.main:app --reload
+```
+The API and interactive Swagger UI will be available at `http://127.0.0.1:8000/docs`.
+
+### 2. Frontend Setup
+Open a second terminal:
+```bash
+cd smart-expense-tracker/frontend
+npm install
+npm run dev
+```
+Open `http://localhost:5173` in your browser.
+
+### 3. (Optional) Retrain ML Models
+```bash
+python ml/generate_data.py
+python ml/train_categorizer.py
+python ml/train_forecaster.py
+```
