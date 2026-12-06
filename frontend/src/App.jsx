@@ -1,35 +1,91 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
-import { fetchForecast, fetchSummary } from "./api";
+import {
+  deleteTransaction,
+  fetchForecast,
+  fetchSummary,
+  fetchTransactions,
+  updateTransaction,
+} from "./api";
 import KpiCards from "./components/KpiCards";
 import ChartsSection from "./components/ChartsSection";
+import AddExpenseCard from "./components/AddExpenseCard";
+import TransactionsTable from "./components/TransactionsTable";
 
 export default function App() {
   const [summary, setSummary] = useState(null);
   const [forecast, setForecast] = useState(null);
+  const [transactions, setTransactions] = useState([]);
+
+  const [search, setSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("All");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  async function loadDashboard() {
+  const loadAnalytics = useCallback(async () => {
+    const [summaryData, forecastData] = await Promise.all([
+      fetchSummary(),
+      fetchForecast(),
+    ]);
+    setSummary(summaryData);
+    setForecast(forecastData);
+  }, []);
+
+  const loadTransactions = useCallback(async () => {
+    const txData = await fetchTransactions({
+      category: selectedCategory,
+      search,
+      limit: 100,
+    });
+    setTransactions(txData);
+  }, [selectedCategory, search]);
+
+  const loadAll = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
-      const [summaryData, forecastData] = await Promise.all([
-        fetchSummary(),
-        fetchForecast(),
-      ]);
-      setSummary(summaryData);
-      setForecast(forecastData);
+      await Promise.all([loadAnalytics(), loadTransactions()]);
     } catch (err) {
       setError(err.message || "Could not connect to FastAPI backend");
     } finally {
       setLoading(false);
     }
-  }
+  }, [loadAnalytics, loadTransactions]);
 
   useEffect(() => {
-    loadDashboard();
-  }, []);
+    loadAnalytics().catch((err) =>
+      setError(err.message || "Could not connect to FastAPI backend")
+    );
+  }, [loadAnalytics]);
+
+  // Debounce search/filter queries cleanly
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setLoading(true);
+      loadTransactions()
+        .catch((err) => setError(err.message))
+        .finally(() => setLoading(false));
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [loadTransactions]);
+
+  async function handleUpdateCategory(id, newCategory) {
+    try {
+      await updateTransaction(id, { category: newCategory });
+      await loadAll();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleDelete(id) {
+    try {
+      await deleteTransaction(id);
+      await loadAll();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -44,7 +100,7 @@ export default function App() {
             </p>
           </div>
           <button
-            onClick={loadDashboard}
+            onClick={loadAll}
             disabled={loading}
             className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition cursor-pointer disabled:opacity-50"
           >
@@ -66,7 +122,18 @@ export default function App() {
         )}
 
         <KpiCards summary={summary} forecast={forecast} />
+        <AddExpenseCard onSuccess={loadAll} />
         <ChartsSection summary={summary} />
+        <TransactionsTable
+          transactions={transactions}
+          search={search}
+          onSearchChange={setSearch}
+          selectedCategory={selectedCategory}
+          onCategoryFilterChange={setSelectedCategory}
+          onUpdateCategory={handleUpdateCategory}
+          onDelete={handleDelete}
+          loading={loading}
+        />
       </main>
     </div>
   );
